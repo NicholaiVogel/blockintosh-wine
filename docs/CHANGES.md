@@ -2,6 +2,17 @@
 
 What each Blockintosh Wine release changed from the one before. The [releases](https://github.com/aaf2tbz/blockintosh-wine/releases) have the downloads.
 
+## Unreleased
+
+- **Intel Macs with AMD graphics** (x86_64): the build swaps in MetalVulkan's MoltenVK with
+  `patches/moltenvk-amd-robustness2.patch`, which reports `VK_EXT_robustness2` (`robustBufferAccess2`,
+  `robustImageAccess2`, `nullDescriptor`) on AMD GPUs as well as Apple's. DXVK and VKD3D-Proton require it: with
+  11.0's MoltenVK they skip an Intel Mac's Radeon ("Skipping: Device does not support required feature
+  'robustBufferAccess2'"), Direct3D 10-12 doesn't start, and DXGI then faults on a null instance. With it, and
+  Blockintosh's launcher selecting the VKD3D lane (`GRAPHICS_BACKEND=vkd3d`), Minecraft runs on VKD3D-Proton at feature
+  level 12_2 on a Radeon Pro 5500M (MacBookPro16,1, macOS 26.5). Intel GPUs keep 11.0's behaviour (untested).
+  `MOLTENVK_X86_64` pins the library by SHA-256, and the runtime record lists it and the one it replaced.
+
 ## 6.0, from 5.0
 
 - **Base**: MetalSharp Wine 11.0 (9.0 before). See the

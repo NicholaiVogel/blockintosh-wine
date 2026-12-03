@@ -1,0 +1,22 @@
+diff --git a/MoltenVK/MoltenVK/GPUObjects/MVKDevice.mm b/MoltenVK/MoltenVK/GPUObjects/MVKDevice.mm
+index e6e4492f..87458360 100644
+--- a/MoltenVK/MoltenVK/GPUObjects/MVKDevice.mm
++++ b/MoltenVK/MoltenVK/GPUObjects/MVKDevice.mm
+@@ -713,10 +713,13 @@ static bool mvkMetal3Only() {
+ 				auto* robustness2Features = (VkPhysicalDeviceRobustness2FeaturesKHR*)next;
+ 				// Buffer accesses are bounds-checked in the shader against the descriptor range,
+ 				// and a null descriptor has range 0 (see MVKPipeline::initRobustBufferAccess).
+-				// Apple GPUs return zero for null and out-of-bounds textures and texel buffers.
+-				robustness2Features->robustBufferAccess2 = _gpuCapabilities.isAppleGPU;
+-				robustness2Features->robustImageAccess2 = _gpuCapabilities.isAppleGPU;
+-				robustness2Features->nullDescriptor = _gpuCapabilities.isAppleGPU;
++				// Apple GPUs return zero for null and out-of-bounds textures and texel buffers, and
++				// so do AMD GPUs: DXVK and VKD3D-Proton require these, so without them an Intel Mac's
++				// Radeon has no Direct3D 10-12 at all. Intel GPUs are untested.
++				const bool robustness2 = _gpuCapabilities.isAppleGPU || _properties.vendorID == kAMDVendorId;
++				robustness2Features->robustBufferAccess2 = robustness2;
++				robustness2Features->robustImageAccess2 = robustness2;
++				robustness2Features->nullDescriptor = robustness2;
+ 				break;
+ 			}
+ 			case VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FMA_FEATURES_KHR: {

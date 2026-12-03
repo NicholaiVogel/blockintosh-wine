@@ -2,7 +2,12 @@ wine.patch (arm64): MetalSharp Wine source/wine 4baf68bd767aff04f3671cb8a80adca4
 wine-x86_64.patch: MetalSharp Wine source/wine-x86_64 2922c21167b5d0862b1252fe647d2e4c8b9b4626 (WineForge 11.22 +
   MetalSharp; MetalSharp Wine 11.0)
 0001-default-vkd3d-feature-level-12_2.patch: included in both of the above
-Graphics, unpatched, as MetalSharp Wine 11.0 (32793891a75) ships them:
+moltenvk-amd-robustness2.patch (x86_64): MetalVulkan's MoltenVK (patches/moltenvk/metalsharp-vkmt.diff on KhronosGroup
+  MoltenVK 5189f8de) with this change, built by MetalVulkan's scripts/build-moltenvk.sh: NicholaiVogel/MetalVulkan
+  release moltenvk-amd-robustness2-1 (libMoltenVK.dylib, universal, SHA-256 620848494cd6...77fb), from its branch
+  intel-amd-robustness2. Put it at ../downloads/moltenvk-amd-robustness2/libMoltenVK.dylib (or BOM_MOLTENVK); it
+  replaces the x86_64 build's lib/wine/x86_64-unix/libMoltenVK.1.dylib
+Graphics, otherwise unpatched, as MetalSharp Wine 11.0 (32793891a75) ships them:
   MetalVulkan v7.0 eda88e6a9328593316d67d16b26496e27148a55f: the VKD3D / DXVK lane (VKD3D-Proton for D3D12, DXVK for
     D3D11 down to D3D3) and its MoltenVK, with the lane's signed NGX core and NVAPI
   Mullion e2c7adc1828a4b9e03135a08e895c1f63f73fac3 (aaf2tbz/mullion metalsharp-2.1-main), NGX cores signed by its

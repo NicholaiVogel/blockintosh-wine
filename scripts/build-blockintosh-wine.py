@@ -56,6 +56,18 @@ ICON = 'Blockintosh-Wine'
 # DXGI/D3D11 side's dxvk.conf (MetalVulkan's install files), put next to mullion.conf.
 LANE_CONFIGS = ['vkd3d.conf', 'dxvk.conf']
 LANE_CONFIG_SOURCE = Path(os.environ.get('BOM_LANE_CONFIGS', WORK / 'metalvulkan/install'))
+# x86_64: MetalVulkan's MoltenVK with patches/moltenvk-amd-robustness2.patch, the universal libMoltenVK.dylib of
+# MetalVulkan's Release workflow (its "universal MoltenVK" job). It reports VK_EXT_robustness2 on AMD GPUs, which
+# DXVK and VKD3D-Proton require: with MetalSharp Wine 11.0's MoltenVK they reject an Intel Mac's Radeon and Direct3D
+# 10-12 doesn't start. It replaces lib/wine/x86_64-unix/libMoltenVK.1.dylib, and the build stops if it is missing or
+# isn't this exact file (BOM_MOLTENVK names it).
+MOLTENVK_X86_64 = {
+    'path': Path(os.environ.get('BOM_MOLTENVK', WORK / 'downloads/moltenvk-amd-robustness2/libMoltenVK.dylib')),
+    'sha256': '620848494cd6913622e6e6d5e00c6999df097aa1a502c3ed7b6fe7ddb04077fb',
+    'source': ('https://github.com/NicholaiVogel/MetalVulkan/releases/download/moltenvk-amd-robustness2-1/'
+               'libMoltenVK.dylib (MetalVulkan c8b26ad5e4a087a732e645f952cf90598b2cd140)'),
+    'patch': 'patches/moltenvk-amd-robustness2.patch',
+}
 # arm64: the certificate the VKD3D lane's NGX core (lib/vkd3d-proton/x86_64-windows/nvngx.dll, DLSS on MetalFX) must
 # be signed with, from MetalVulkan 7.0's vkd3d-proton-v7.0-arm64 release. NGX loads only a signed core, and 9.0's
 # arm64 release shipped the lane without one (MetalSharp-Wine #104), so the build stops if it is missing or unsigned.
@@ -168,7 +180,7 @@ ARCHES = {
         'strip_pe': ['lib', 'share/metalsharp/vkd3d'],
         'graphics': ['lib/dxmt', 'lib/winemetalgl', 'lib/moltenvk-vkmt', 'share/metalsharp/vkd3d', 'share/licenses'],
         'graphics_files': ['lib/wine/x86_64-unix/winemetal.so', 'lib/wine/x86_64-unix/win32u.so',
-                           'lib/wine/x86_64-unix/winevulkan.so'],
+                           'lib/wine/x86_64-unix/winevulkan.so', 'lib/wine/x86_64-unix/libMoltenVK.1.dylib'],
     },
 }
 
@@ -430,6 +442,13 @@ def main():
         ime = work / 'lib/wine' / cfg['windows'] / 'imm32.dll'
         original_ime = sha(ime)
         shutil.copy2(ime_built, ime)
+        original_moltenvk = None
+        if arch == 'x86_64':
+            moltenvk = MOLTENVK_X86_64['path']
+            if not moltenvk.is_file() or sha(moltenvk) != MOLTENVK_X86_64['sha256']:
+                raise RuntimeError(f'{moltenvk}: missing, or not the MoltenVK this build pins (MOLTENVK_X86_64)')
+            original_moltenvk = sha(unix / 'libMoltenVK.1.dylib')
+            shutil.copy2(moltenvk, unix / 'libMoltenVK.1.dylib')
 
         removals = [] if args.skip_removals else [r for r in cfg['remove'] if r not in args.keep]
         for rel in removals:
@@ -553,6 +572,10 @@ def main():
                       imeSHA256=sha(contents / 'lib/wine' / cfg['windows'] / 'imm32.dll'), originalImeSHA256=original_ime,
                       removed=cfg['remove'] + ['share/metalsharp (except ' + ', '.join(kept) + ')'],
                       dylibsRemoved=dropped, graphicsSHA256=graphics)
+        if original_moltenvk:
+            record.update(moltenvkSource=MOLTENVK_X86_64['source'], moltenvkPatch=MOLTENVK_X86_64['patch'],
+                          moltenvkPatchSHA256=sha(ROOT / MOLTENVK_X86_64['patch']),
+                          moltenvkSHA256=MOLTENVK_X86_64['sha256'], originalMoltenvkSHA256=original_moltenvk)
         (contents / 'Resources/.blockintosh-runtime.json').write_text(json.dumps(record, indent=2) + '\n')
 
     sign(app, cfg, args.identity, profile, loaders, before_seal=write_record)
